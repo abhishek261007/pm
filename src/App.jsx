@@ -13,6 +13,7 @@ import PrivacyPolicy from "./pages/Policy";
 import Wishlist from './pages/Wishlist';
 import About from './pages/About';
 import AppRedirect from './pages/AppRedirect';
+import Downloads from './pages/Downloads';
 import NotFound from './pages/NotFound';
 import Contact from './pages/Contact';
 
@@ -29,6 +30,7 @@ export default function App() {
       <Route path="/wishlist" element={<Wishlist />} />
       <Route path="/about" element={<About />} />
       <Route path="/app" element={<AppRedirect />} />
+      <Route path="/downloads" element={<Downloads />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/404" element={<NotFound />} />
       <Route path="*" element={<Navigate to="/404" replace />} />

@@ -145,6 +145,12 @@ async function main() {
       lastmod: todayStr,
     },
     {
+      loc: `${SITE}/downloads`,
+      priority: 0.7,
+      changefreq: 'monthly',
+      lastmod: todayStr,
+    },
+    {
       loc: `${SITE}/contact`,
       priority: 0.6,
       changefreq: 'monthly',

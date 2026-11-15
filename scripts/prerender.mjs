@@ -354,6 +354,7 @@ function staticPageHtml(baseHtml, { path: pagePath, title, description, h1, line
 
 const STATIC_PAGES = [
   { path: '/about', title: 'About PM Jewellers — Wholesale Silver Jewellery since 2005 | Manekchowk, Ahmedabad', description: 'PM Jewellers is a wholesale silver jewellery supplier in Manekchowk, Ahmedabad, since 2005. Silver juda, payal, kamarband, purse, bangles, necklace, earrings and rings.', h1: 'About PM Jewellers', line: 'Wholesale silver jewellery supplier since 2005, Manekchowk, Ahmedabad.' },
+  { path: '/downloads', title: 'Download the PM Jewellers App — Android & iOS', description: 'Download the PM Jewellers app for Android and iOS. Browse wholesale silver jewellery, place orders and track them on the go.', h1: 'Download the PM Jewellers App', line: 'Available on Google Play and the App Store.' },
   { path: '/contact', title: 'Contact PM Jewellers — Wholesale Silver Jewellery, Manekchowk, Ahmedabad', description: 'Contact PM Jewellers, wholesale silver jewellery, Chandidham Complex, 1204/F2, MGH Road, Old City, Manekchowk, Ahmedabad 380001, Gujarat.', h1: 'Contact PM Jewellers', line: 'Chandidham Complex, 1204/F2, MGH Road, Old City, Manekchowk, Ahmedabad 380001, Gujarat.' },
   { path: '/privacy', title: 'Privacy Policy | PM Jewellers', description: 'Privacy policy for PM Jewellers, pmjewellers.com.', h1: 'Privacy Policy', line: 'Privacy policy for PM Jewellers.' },
 ];
