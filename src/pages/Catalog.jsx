@@ -6,9 +6,7 @@ import useWishlistStore from '../store/wishlistStore';
 import SEO, { createCatalogSchema } from '../components/SEO';
 import OrderIcon from '../components/OrderIcon';
 import { imageUrl as normalizeImageUrl } from '../utils/imageUrl';
-
-const PLAY_STORE_URL =
-  'https://play.google.com/store/apps/details?id=com.abhishek261007.pmj';
+import { motion, useReducedMotion } from 'framer-motion';
 
 /* ─── Pure helpers ─── */
 function buildImageUrl(imageUrl) {
@@ -433,6 +431,7 @@ const styles = `
 
 /* ─── Design Card (Memoized) ─── */
 const DesignCard = memo(function DesignCard({ item, catalogId, catalogName, onAddToCart, isWishlisted, onToggleWishlist, onFlyToCart, filterQuery }) {
+  const reduceMotion = useReducedMotion();
   const imageUri = buildImageUrl(item.thumbnailUrl || item.imageUrl);
 
   const handleAddClick = (e) => {
@@ -449,7 +448,7 @@ const DesignCard = memo(function DesignCard({ item, catalogId, catalogName, onAd
   };
 
   return (
-    <div className="design-card">
+    <motion.div className="design-card" whileHover={reduceMotion ? undefined : { y: -3 }} transition={{ duration: 0.2 }}>
       <Link 
         to={`/design/${item._id}`}
         state={{ catalogName }} 
@@ -496,7 +495,7 @@ const DesignCard = memo(function DesignCard({ item, catalogId, catalogName, onAd
           </button>
         </div>
       </Link>
-    </div>
+    </motion.div>
   );
 });
 
@@ -506,20 +505,6 @@ export default function CatalogDetails() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [catalogName, setCatalogName] = useState(state?.catalogName || '');
-
-  /* ── Android App Links fallback ──
-     If a user lands on this page in a mobile browser, it means the PMJ
-     Android app either isn't installed or didn't intercept the link.
-     Since this route is a deep-link target, send Android visitors to
-     the Play Store instead of rendering the web catalog. */
-  useEffect(() => {
-    if (/Android/i.test(navigator.userAgent)) {
-      const timer = setTimeout(() => {
-        window.location.replace(PLAY_STORE_URL);
-      }, 500);
-      return () => clearTimeout(timer);
-    }
-  }, []);
 
   const { addToCart } = useCart();
   const wishlistItems = useWishlistStore((s) => s.items);

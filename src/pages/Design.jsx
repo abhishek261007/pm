@@ -881,17 +881,15 @@ export default function Design() {
                 ))}
               </nav>
 
-              <details className="info-card" style={{ marginTop: 12 }}>
-                <summary style={{ cursor: 'pointer', fontWeight: 500, padding: '4px 0' }}>
-                  About this design
-                </summary>
-                <p style={{ marginTop: 10, lineHeight: 1.6, color: '#4A4A4A', fontSize: 13 }}>
-                  Explore this silver jewellery design from PM Jewellers. Each design
-                  has its own look and character; view the image and listed details to
-                  decide whether it suits your style or occasion. Contact us for
-                  availability and further product information.
+              <div className="product-content">
+                <h2>{catalogName || 'Silver jewellery'} · {currentDesign.sku}</h2>
+                <p className="product-description">
+                  Explore this design from the {catalogName || 'PM Jewellers'} collection.
+                  {currentDesign.weight != null && currentDesign.weight !== '' ? ` Weight: ${currentDesign.weight}g.` : ''}
+                  {' '}For availability and orders, contact PM Jewellers in Manekchowk, Ahmedabad.
                 </p>
-              </details>
+                {catalogIdFromDesign && <Link to={`/catalog/${catalogIdFromDesign}`} className="collection-back-link">View the collection →</Link>}
+              </div>
 
               {/* Actions */}
               <div className="actions-card">

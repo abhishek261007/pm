@@ -162,6 +162,39 @@ body .item-img {
   border: 1px solid rgba(185, 138, 47, 0.16);
 }
 
+.home-root .collection-intro {
+  max-width: 52ch;
+  margin: 4px 0 24px;
+  font-family: var(--lux-display);
+  font-size: clamp(1.2rem, 2.5vw, 1.75rem);
+  line-height: 1.25;
+  color: var(--lux-ink);
+}
+body .catalog-grid .card-hero {
+  aspect-ratio: 4 / 5;
+}
+body .catalog-grid .card-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body .catalog-grid .card-name {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+body .design-root .product-content h2 {
+  font-family: var(--lux-display);
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+body .collection-back-link {
+  color: var(--lux-gold-deep);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ── MASONRY DISCOVERY GRIDS ── */
 body .designs-grid,
 body .catalog-grid,

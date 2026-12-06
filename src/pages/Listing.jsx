@@ -6,6 +6,7 @@ import TabBar from '../components/TabBar';
 import SEO from '../components/SEO';
 import OrderIcon from '../components/OrderIcon';
 import { imageUrl as normalizeImageUrl } from '../utils/imageUrl';
+import { motion, useReducedMotion } from 'framer-motion';
 
 function buildHeroUrl(heroImageUrl, updatedAt) {
   if (!heroImageUrl) return null;
@@ -291,6 +292,7 @@ const styles = `
 `;
 
 export default function Listing() {
+  const reduceMotion = useReducedMotion();
   const [catalogs, setCatalogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -339,8 +341,8 @@ export default function Listing() {
         <div className="header-block">
           <div className="header-inner">
             <div className="header-left">
-              <div className="header-brand">PM Jewellers</div>
-              <div className="header-sub">Silver · Manekchowk</div>
+              <h1 className="header-brand">The Collections</h1>
+              <p className="header-sub">PM Jewellers · Manekchowk, Ahmedabad</p>
             </div>
             <Link to="/cart" className="header-cart-btn">
               <OrderIcon />
@@ -351,6 +353,10 @@ export default function Listing() {
 
         {/* ── BODY ── */}
         <div className="page-body">
+          <p className="collection-intro">
+            Explore our silver jewellery collections, from traditional juda and payal
+            to pieces for celebrations and everyday wear.
+          </p>
 
           {/* COUNT */}
           {!loading && !error && (
@@ -391,7 +397,7 @@ export default function Listing() {
                 
                 return (
                   <Link key={catalog._id || `catalog-${i}`} to={`/catalog/${catalog._id}`} state={{ catalogName: catalog.name }} className="card-link">
-                    <div className="card">
+                    <motion.div className="card" whileHover={reduceMotion ? undefined : { y: -3 }} transition={{ duration: 0.2 }}>
                       <div className="card-hero">
                         {heroUri ? (
                           <img
@@ -409,7 +415,7 @@ export default function Listing() {
                       <div className="card-body">
                         <h2 className="card-name">{catalog.name || 'Unnamed collection'}</h2>
                       </div>
-                    </div>
+                    </motion.div>
                   </Link>
                 );
               })}

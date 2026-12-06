@@ -14,17 +14,8 @@ Disallow: /cart
 Disallow: /sw.js
 Disallow: /workbox-*.js
 
-# Allow Googlebot to crawl images
-User-agent: Googlebot
-Allow: /
-Allow: /uploads/
-
-# Allow Bingbot
-User-agent: Bingbot
-Allow: /
-
 # Sitemaps
-Sitemap: https://pmjewellers.com/sitemap.xml
+Sitemap: https://pmjewellers.com/sitemap-index.xml
 
 # Crawl rate (optional hint for well-behaved bots)
 Crawl-delay: 1

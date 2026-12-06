@@ -33,12 +33,6 @@ export function createProductSchema({ _id, name, description, images = [], sku, 
     "category": category || "Silver Jewellery",
     "material": "Silver",
     "itemCondition": "https://schema.org/NewCondition",
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.8",
-      "reviewCount": "150",
-      "bestRating": "5"
-    },
     ...(imageUrls.length > 0 && { "image": imageUrls }),
     "offers": {
       "@type": "Offer",

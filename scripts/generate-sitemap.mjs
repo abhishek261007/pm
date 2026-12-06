@@ -166,76 +166,72 @@ async function main() {
   // Note: /wishlist and /cart are user-specific, not useful for SEO
 
   // ── DYNAMIC PAGES: CATALOGS + DESIGNS ──
-  try {
-    const catRes = await fetch(`${API}/public/catalogs`);
-    const catalogs = await catRes.json();
+  const catRes = await fetch(`${API}/public/catalogs`);
+  if (!catRes.ok) throw new Error(`Catalog API returned ${catRes.status}`);
+  const catalogs = await catRes.json();
+  if (!Array.isArray(catalogs)) throw new Error('Catalog API returned invalid data');
 
-    if (Array.isArray(catalogs)) {
-      for (const cat of catalogs) {
-        // Catalog listing page
-        urls.push({
-          loc: `${SITE}/catalog/${cat._id}`,
-          priority: 0.7,
-          changefreq: 'weekly',
-          lastmod: cat.updatedAt ? cat.updatedAt.split('T')[0] : todayStr,
-        });
+  for (const cat of catalogs) {
+    // Catalog listing page
+    urls.push({
+      loc: `${SITE}/catalog/${cat._id}`,
+      priority: 0.7,
+      changefreq: 'weekly',
+      lastmod: cat.updatedAt ? cat.updatedAt.split('T')[0] : todayStr,
+    });
 
-        // Individual design pages within this catalog
-        try {
-          const dRes = await fetch(`${API}/public/designs?catalogId=${cat._id}`);
-          const designs = await dRes.json();
+    // Individual design pages within this catalog
+    const dRes = await fetch(`${API}/public/designs?catalogId=${cat._id}`);
+    if (!dRes.ok) throw new Error(`Design API returned ${dRes.status} for catalog ${cat._id}`);
+    const designs = await dRes.json();
+    if (!Array.isArray(designs)) throw new Error(`Design API returned invalid data for catalog ${cat._id}`);
 
-          if (Array.isArray(designs)) {
-            for (const d of designs) {
-              const designUrl = {
-                loc: `${SITE}/design/${d._id}`,
-                priority: 0.6,
-                changefreq: 'weekly',
-                lastmod: d.updatedAt ? d.updatedAt.split('T')[0] : todayStr,
-              };
+    for (const d of designs.filter(d => d.status === 'available')) {
+      const designUrl = {
+        loc: `${SITE}/design/${d._id}`,
+        priority: 0.6,
+        changefreq: 'weekly',
+        lastmod: d.updatedAt ? d.updatedAt.split('T')[0] : todayStr,
+      };
 
-              // Add image entries with keyword-rich metadata for Google Image Search
-              if (d.images && d.images.length) {
-                const meta = generateImageMeta(d, cat.name);
-                designUrl.images = d.images.map((img, idx) => {
-                  const imgLoc = typeof img === 'string'
-                    ? (img.startsWith('http') ? img : `${API}/uploads/${img}`)
-                    : (img.url || img.src || '');
-                  if (!imgLoc) return null;
-                  return {
-                    loc: imageLocation(imgLoc),
-                    title: idx === 0 ? meta.title : `${meta.title} — Image ${idx + 1}`,
-                    caption: meta.caption,
-                  };
-                }).filter(Boolean);
-              }
-
-              // Also add thumbnail image if available
-              if (d.thumbnailUrl || d.imageUrl) {
-                if (!designUrl.images) designUrl.images = [];
-                const thumbUrl = (d.thumbnailUrl || d.imageUrl).startsWith('http')
-                  ? (d.thumbnailUrl || d.imageUrl)
-                  : `${API}${d.thumbnailUrl || d.imageUrl}`;
-                const imageUrl = imageLocation(thumbUrl);
-                const meta = generateImageMeta(d, cat.name);
-                // Check if thumbnail is already in images
-                const isDuplicate = designUrl.images.some(i => i.loc === imageUrl);
-                if (!isDuplicate) {
-                  designUrl.images.unshift({
-                    loc: imageUrl,
-                    title: meta.title,
-                    caption: meta.caption,
-                  });
-                }
-              }
-
-              urls.push(designUrl);
-            }
-          }
-        } catch { /* skip catalog designs on error */ }
+      // Add image entries with keyword-rich metadata for Google Image Search
+      if (d.images && d.images.length) {
+        const meta = generateImageMeta(d, cat.name);
+        designUrl.images = d.images.map((img, idx) => {
+          const imgLoc = typeof img === 'string'
+            ? (img.startsWith('http') ? img : `${API}/uploads/${img}`)
+            : (img.url || img.src || '');
+          if (!imgLoc) return null;
+          return {
+            loc: imageLocation(imgLoc),
+            title: idx === 0 ? meta.title : `${meta.title} — Image ${idx + 1}`,
+            caption: meta.caption,
+          };
+        }).filter(Boolean);
       }
+
+      // Also add thumbnail image if available
+      if (d.thumbnailUrl || d.imageUrl) {
+        if (!designUrl.images) designUrl.images = [];
+        const thumbUrl = (d.thumbnailUrl || d.imageUrl).startsWith('http')
+          ? (d.thumbnailUrl || d.imageUrl)
+          : `${API}${d.thumbnailUrl || d.imageUrl}`;
+        const imageUrl = imageLocation(thumbUrl);
+        const meta = generateImageMeta(d, cat.name);
+        // Check if thumbnail is already in images
+        const isDuplicate = designUrl.images.some(i => i.loc === imageUrl);
+        if (!isDuplicate) {
+          designUrl.images.unshift({
+            loc: imageUrl,
+            title: meta.title,
+            caption: meta.caption,
+          });
+        }
+      }
+
+      urls.push(designUrl);
     }
-  } catch { /* API unavailable — static pages only */ }
+  }
 
   // ── WRITE SITEMAP(S) ──
   const fs = await import('fs');
@@ -252,22 +248,21 @@ async function main() {
       chunks.push(urls.slice(i, i + MAX_PER_SITEMAP));
     }
 
-    const sitemapFiles = [];
     for (let idx = 0; idx < chunks.length; idx++) {
       const filename = idx === 0 ? 'sitemap.xml' : `sitemap-${idx + 1}.xml`;
       const filepath = `public/${filename}`;
       const entries = chunks[idx].map(u => urlEntry(u));
       fs.writeFileSync(filepath, wrapUrlset(entries), 'utf-8');
-      sitemapFiles.push({
-        loc: `${SITE}/${filename}`,
-        lastmod: todayStr,
-      });
       console.log(`  ${filename}: ${chunks[idx].length} URLs`);
     }
-
-    fs.writeFileSync(OUT_INDEX, wrapSitemapIndex(sitemapFiles), 'utf-8');
-    console.log(`Sitemap index generated: ${chunks.length} sitemaps, ${urls.length} total URLs`);
   }
+  const sitemapCount = Math.ceil(urls.length / MAX_PER_SITEMAP);
+  const sitemapFiles = Array.from({ length: sitemapCount }, (_, idx) => ({
+    loc: `${SITE}/${idx === 0 ? 'sitemap.xml' : `sitemap-${idx + 1}.xml`}`,
+    lastmod: todayStr,
+  }));
+  fs.writeFileSync(OUT_INDEX, wrapSitemapIndex(sitemapFiles), 'utf-8');
+  console.log(`Sitemap index generated: ${sitemapCount} sitemaps, ${urls.length} total URLs`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
