@@ -431,3 +431,8 @@ body .catalog-root .card-name,
 body .home-root:not(.editorial-home) .card-name {
   font-size: clamp(20px, 2vw, 28px);
 }
+body .catalog-root .wishlist-btn,
+body .design-root .wishlist-btn {
+  font-size: 10px;
+  font-weight: 600;
+}

@@ -84,12 +84,12 @@ export function TabNavigation({ activeTab, onTabChange }) {
         onClick={toggleTheme}
         style={{
           ...tabStyle,
-          fontSize: 20,
+          fontSize: 12,
           cursor: 'pointer',
         }}
-        aria-label="Toggle theme"
+        aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
       >
-        {dark ? '☀️' : '🌙'}
+        {dark ? 'Light' : 'Dark'}
       </button>
     </div>
   );

@@ -250,25 +250,25 @@ function homeHtml(baseHtml, catalogs) {
     return `<div class="editorial-collection-card"><a href="/catalog/${esc(c._id)}">
       <div class="editorial-collection-image">${img ? `<img src="${esc(img)}" alt="${esc(c.name)} silver jewellery collection" loading="lazy" width="480" height="600">` : ''}
         <span class="editorial-card-index">${String(i + 1).padStart(2, '0')}</span></div>
-      <div class="editorial-card-footer"><span>${esc(c.name)}</span><span class="editorial-card-arrow" aria-hidden="true">↗</span></div>
+      <div class="editorial-card-footer"><span>${esc(c.name)}</span></div>
     </a></div>`;
   }).join('\n          ');
 
   // Home keeps the static <head> (single, complete set) — see T-2. Only the body is injected.
   const body = `<div id="root"><div class="home-root editorial-home">
     <header class="editorial-header"><a href="/" class="editorial-brand"><img src="/logo.png" alt="PM Jewellers" width="160" height="112"></a>
-      <nav class="editorial-nav" aria-label="Main navigation"><a href="/listing">Collections</a><a href="/about">Our story</a><a href="/contact" class="editorial-nav-contact">Get in touch ↗</a></nav></header>
+      <nav class="editorial-nav" aria-label="Main navigation"><a href="/listing">Collections</a><a href="/about">Our story</a><a href="/contact" class="editorial-nav-contact">Get in touch</a></nav></header>
     <section class="editorial-hero" aria-labelledby="home-heading"><div class="editorial-hero-copy">
-      <p class="editorial-eyebrow">PM Jewellers ✦ Manekchowk, Ahmedabad</p>
+      <p class="editorial-eyebrow">PM Jewellers · Manekchowk, Ahmedabad</p>
       <h1 id="home-heading">Silver with a <em>story</em> to tell.</h1>
       <p class="editorial-hero-intro">Discover jewellery made for the moments that stay with you. Explore our collections of silver ornaments from the heart of Ahmedabad.</p>
-      <div class="editorial-hero-actions"><a href="/listing" class="editorial-button">Explore collections ↗</a><a href="/about" class="editorial-text-link">Discover our story →</a></div>
+      <div class="editorial-hero-actions"><a href="/listing" class="editorial-button">Explore collections</a><a href="/about" class="editorial-text-link">Discover our story</a></div>
     </div><div class="editorial-hero-visual"><img src="/reels/opt/PM%20ORNA%20DEC%20REEL%202.webp" alt="Detailed silver jewellery from the PM Jewellers collection" width="400" height="711"></div></section>
     <main><section class="editorial-intro"><span class="editorial-section-number">01 / The collection</span><p>For celebrations, for traditions, <em>for you.</em></p></section>
-    <section class="editorial-collections" aria-labelledby="collections-heading"><div class="editorial-section-heading"><div><span class="editorial-section-number">02 / Explore</span><h2 id="collections-heading">Our <em>collections</em></h2><p>Find the details that feel like yours.</p></div><a href="/listing" class="editorial-view-all">View all collections ↗</a></div>
-      <div class="editorial-collection-grid">${catCards}</div><a href="/listing" class="editorial-mobile-all">View all collections ↗</a></section>
-    <section class="editorial-story"><div class="editorial-story-image"><img src="/reels/opt/hero.webp" alt="Silver ornaments displayed together" width="400" height="711" loading="lazy"></div><div class="editorial-story-copy"><span class="editorial-section-number">03 / PM Jewellers</span><h2>Rooted in <em>Manekchowk.</em></h2><p>Our home is in Ahmedabad’s historic jewellery district. Discover a collection designed to be explored at your own pace.</p><a href="/about" class="editorial-story-link">Meet PM Jewellers →</a></div></section>
-    <section class="editorial-contact"><span class="editorial-section-number">04 / Let’s talk</span><h2>Found something <em>you love?</em></h2><p>Ask us about a design, availability, or placing an order.</p><a href="/contact" class="editorial-button">Get in touch ↗</a></section></main>
+    <section class="editorial-collections" aria-labelledby="collections-heading"><div class="editorial-section-heading"><div><span class="editorial-section-number">02 / Explore</span><h2 id="collections-heading">Our <em>collections</em></h2><p>Find the details that feel like yours.</p></div><a href="/listing" class="editorial-view-all">View all collections</a></div>
+      <div class="editorial-collection-grid">${catCards}</div><a href="/listing" class="editorial-mobile-all">View all collections</a></section>
+    <section class="editorial-story"><div class="editorial-story-image"><img src="/reels/opt/hero.webp" alt="Silver ornaments displayed together" width="400" height="711" loading="lazy"></div><div class="editorial-story-copy"><span class="editorial-section-number">03 / PM Jewellers</span><h2>Rooted in <em>Manekchowk.</em></h2><p>Our home is in Ahmedabad’s historic jewellery district. Discover a collection designed to be explored at your own pace.</p><a href="/about" class="editorial-story-link">Meet PM Jewellers</a></div></section>
+    <section class="editorial-contact"><span class="editorial-section-number">04 / Let’s talk</span><h2>Found something <em>you love?</em></h2><p>Ask us about a design, availability, or placing an order.</p><a href="/contact" class="editorial-button">Get in touch</a></section></main>
   </div></div>`;
 
   return injectHtml(baseHtml, null, body, { keepStaticHead: true });

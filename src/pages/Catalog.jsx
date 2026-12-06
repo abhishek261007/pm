@@ -473,7 +473,7 @@ const DesignCard = memo(function DesignCard({ item, catalogId, catalogName, onAd
             onClick={handleWishlistClick}
             aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
           >
-            {isWishlisted ? '♥' : '♡'}
+            {isWishlisted ? 'Saved' : 'Save'}
           </button>
         </div>
         <div className="card-body">
@@ -746,7 +746,7 @@ export default function CatalogDetails() {
                   />
                 </div>
                 <button className={`filter-pill wishlist ${wishlistOnly ? 'active' : ''}`} onClick={() => setFilter('saved', wishlistOnly ? '' : '1')}>
-                  {wishlistOnly ? '♥' : '♡'} Saved
+                  Saved
                 </button>
               </div>
               <div className="count-row">

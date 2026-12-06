@@ -222,7 +222,7 @@ export default function About() {
             <h2 className="card-title">Store Info</h2>
             <div className="info-grid">
               <div className="info-row">
-                <span className="info-icon" aria-hidden="true">📍</span>
+                <span className="info-icon" aria-hidden="true">01</span>
                 <div className="info-content">
                   <p className="info-label">Address</p>
                   <p className="info-value">
@@ -232,7 +232,7 @@ export default function About() {
                 </div>
               </div>
               <div className="info-row">
-                <span className="info-icon">📞</span>
+                <span className="info-icon" aria-hidden="true">02</span>
                 <div className="info-content">
                   <p className="info-label">Shop Phone</p>
                   <p className="info-value">
@@ -241,7 +241,7 @@ export default function About() {
                 </div>
               </div>
               <div className="info-row">
-                <span className="info-icon">☎️</span>
+                <span className="info-icon" aria-hidden="true">03</span>
                 <div className="info-content">
                   <p className="info-label">Office Phone</p>
                   <p className="info-value">

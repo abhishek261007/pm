@@ -258,7 +258,7 @@ export default function Contact() {
             <h2 className="card-title">Visit Our Store</h2>
             <div className="contact-grid">
               <div className="contact-item">
-                <div className="contact-icon">📍</div>
+                <div className="contact-icon" aria-hidden="true">01</div>
                 <div className="contact-content">
                   <p className="contact-label">Address</p>
                   <p className="contact-value">
@@ -268,7 +268,7 @@ export default function Contact() {
                 </div>
               </div>
               <div className="contact-item">
-                <div className="contact-icon">📞</div>
+                <div className="contact-icon" aria-hidden="true">02</div>
                 <div className="contact-content">
                   <p className="contact-label">Shop Phone</p>
                   <p className="contact-value">
@@ -279,7 +279,7 @@ export default function Contact() {
                 </div>
               </div>
               <div className="contact-item">
-                <div className="contact-icon">☎️</div>
+                <div className="contact-icon" aria-hidden="true">03</div>
                 <div className="contact-content">
                   <p className="contact-label">Office Phone</p>
                   <p className="contact-value">
@@ -318,19 +318,19 @@ export default function Contact() {
             <div className="contact-card">
               <h2 className="card-title">Frequently Asked Questions</h2>
               <div className="faq-item">
-                <p className="faq-question">📦 Do you ship nationwide?</p>
+                <p className="faq-question">Do you ship nationwide?</p>
                 <p className="faq-answer">
                   Yes, we ship to retailers and wholesalers all across India. You can contact us for shipping rates based on your location.
                 </p>
               </div>
               <div className="faq-item">
-                <p className="faq-question">✍️ Can I order custom designs?</p>
+                <p className="faq-question">Can I order custom designs?</p>
                 <p className="faq-answer">
                   Yes, we offer custom design services for bulk orders. Contact our wholesale team to discuss your requirements.
                 </p>
               </div>
               <div className="faq-item">
-                <p className="faq-question">🎯 What is your minimum order quantity?</p>
+                <p className="faq-question">What is your minimum order quantity?</p>
                 <p className="faq-answer">
                   We accept orders from 1 piece for small retailers. For wholesale pricing and bigger orders, please contact us directly.
                 </p>

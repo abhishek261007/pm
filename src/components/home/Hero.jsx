@@ -14,14 +14,14 @@ export default function Hero() {
         <nav className="editorial-nav" aria-label="Main navigation">
           <Link to="/listing">Collections</Link>
           <Link to="/about">Our story</Link>
-          <Link to="/contact" className="editorial-nav-contact">Get in touch <span aria-hidden="true">↗</span></Link>
+          <Link to="/contact" className="editorial-nav-contact">Get in touch</Link>
         </nav>
       </header>
 
       <section className="editorial-hero" aria-labelledby="home-heading">
         <div className="editorial-hero-copy">
           <motion.p className="editorial-eyebrow" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            PM Jewellers <span aria-hidden="true">✦</span> Manekchowk, Ahmedabad
+            PM Jewellers · Manekchowk, Ahmedabad
           </motion.p>
           <motion.h1 id="home-heading" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}>
             Silver with a <em>story</em> to tell.
@@ -31,8 +31,8 @@ export default function Hero() {
             collections of silver ornaments from the heart of Ahmedabad.
           </motion.p>
           <motion.div className="editorial-hero-actions" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.24 }}>
-            <Link to="/listing" className="editorial-button">Explore collections <span aria-hidden="true">↗</span></Link>
-            <Link to="/about" className="editorial-text-link">Discover our story <span aria-hidden="true">→</span></Link>
+            <Link to="/listing" className="editorial-button">Explore collections</Link>
+            <Link to="/about" className="editorial-text-link">Discover our story</Link>
           </motion.div>
           <span className="editorial-hero-note">Silver jewellery · Ahmedabad</span>
         </div>
@@ -44,7 +44,7 @@ export default function Hero() {
             width="400"
             height="711"
           />
-          <span className="editorial-image-label">The art of adornment <span aria-hidden="true">✦</span></span>
+          <span className="editorial-image-label">The art of adornment</span>
         </div>
       </section>
     </>

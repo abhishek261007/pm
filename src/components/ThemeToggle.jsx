@@ -14,11 +14,11 @@ export function ThemeToggle() {
         background: 'none',
         border: 'none',
         cursor: 'pointer',
-        fontSize: 20,
+        fontSize: 12,
       }}
-      aria-label="Toggle theme"
+      aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
     >
-      {dark ? '☀️' : '🌙'}
+      {dark ? 'Light' : 'Dark'}
     </button>
   );
 }

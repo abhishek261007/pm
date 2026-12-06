@@ -49,7 +49,7 @@ export default function Home() {
                 <h2 id="collections-heading">Our <em>collections</em></h2>
                 <p>Find the details that feel like yours.</p>
               </div>
-              <Link to="/listing" className="editorial-view-all">View all collections <span aria-hidden="true">↗</span></Link>
+              <Link to="/listing" className="editorial-view-all">View all collections</Link>
             </div>
 
             {catalogs.length > 0 ? (
@@ -76,7 +76,6 @@ export default function Home() {
                       </div>
                       <div className="editorial-card-footer">
                         <span>{catalog.name}</span>
-                        <span className="editorial-card-arrow" aria-hidden="true">↗</span>
                       </div>
                     </Link>
                   </motion.div>
@@ -85,10 +84,10 @@ export default function Home() {
             ) : (
               <div className="editorial-collection-empty">
                 <p>Explore the full range of PM Jewellers collections.</p>
-                <Link to="/listing">Browse collections <span aria-hidden="true">↗</span></Link>
+                <Link to="/listing">Browse collections</Link>
               </div>
             )}
-            <Link to="/listing" className="editorial-mobile-all">View all collections <span aria-hidden="true">↗</span></Link>
+            <Link to="/listing" className="editorial-mobile-all">View all collections</Link>
           </section>
 
           <section className="editorial-story" aria-labelledby="story-heading">
@@ -101,7 +100,7 @@ export default function Home() {
               <p>Our home is in Ahmedabad’s historic jewellery district. From a striking
                 statement piece to the smallest finishing detail, discover a collection
                 designed to be explored at your own pace.</p>
-              <Link to="/about" className="editorial-story-link">Meet PM Jewellers <span aria-hidden="true">→</span></Link>
+              <Link to="/about" className="editorial-story-link">Meet PM Jewellers</Link>
             </div>
           </section>
 
@@ -109,7 +108,7 @@ export default function Home() {
             <span className="editorial-section-number">04 / Let’s talk</span>
             <h2 id="contact-heading">Found something <em>you love?</em></h2>
             <p>Ask us about a design, availability, or placing an order.</p>
-            <Link to="/contact" className="editorial-button">Get in touch <span aria-hidden="true">↗</span></Link>
+            <Link to="/contact" className="editorial-button">Get in touch</Link>
           </section>
         </main>
         <LuxeFooter />

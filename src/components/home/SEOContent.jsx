@@ -205,8 +205,8 @@ export default function SEOContent() {
               ))}
             </div>
             <div className="seo-local-contact">
-              <span>📞 +91 97127 79146</span>
-              <span>📍 Manekchowk, Ahmedabad — 380001</span>
+              <span>+91 97127 79146</span>
+              <span>Manekchowk, Ahmedabad — 380001</span>
             </div>
           </div>
         </ScrollReveal>

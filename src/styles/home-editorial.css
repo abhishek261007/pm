@@ -51,7 +51,6 @@
 .editorial-mobile-all:hover,
 .editorial-story-link:hover { color: var(--editorial-wine); }
 .editorial-nav-contact { border-bottom: 1px solid var(--editorial-gold); padding-bottom: 8px; }
-.editorial-nav-contact span { margin-left: 8px; }
 
 .editorial-hero {
   max-width: 1500px;
@@ -80,7 +79,6 @@
   line-height: 1.5;
   text-transform: uppercase;
 }
-.editorial-eyebrow span { margin: 0 10px; font-size: 8px; }
 .editorial-hero h1,
 .editorial-section-heading h2,
 .editorial-story h2,
@@ -178,7 +176,6 @@
   font-style: italic;
   text-shadow: 0 1px 12px #17151a;
 }
-.editorial-image-label span { font-style: normal; }
 
 .editorial-intro {
   display: flex;
@@ -273,7 +270,6 @@
   font-size: clamp(22px, 2.4vw, 32px);
   line-height: 1.1;
 }
-.editorial-card-arrow { color: var(--editorial-gold); font-family: 'Outfit', sans-serif; font-size: 19px; }
 .editorial-collection-empty {
   padding: 40px 0;
   border-top: 1px solid var(--editorial-line);

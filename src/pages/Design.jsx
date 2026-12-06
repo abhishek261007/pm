@@ -839,7 +839,7 @@ export default function Design() {
                   onClick={handleToggleWishlist}
                   aria-label={hasWishlist(currentDesign._id) ? 'Remove from wishlist' : 'Add to wishlist'}
                 >
-                  {hasWishlist(currentDesign._id) ? '♥' : '♡'}
+                  {hasWishlist(currentDesign._id) ? 'Saved' : 'Save'}
                 </button>
 
                 {/* Nav arrows */}
