@@ -245,32 +245,30 @@ function catalogHtml(baseHtml, catalog, designs) {
 
 // ── Generate HTML for the Home page ──
 function homeHtml(baseHtml, catalogs) {
-  const catCards = catalogs.slice(0, 12).map(c => {
+  const catCards = catalogs.slice(0, 6).map((c, i) => {
     const img = imageUrl(c.heroImageUrl);
-    return `<a href="/catalog/${c._id}" style="text-decoration:none;display:block;background:#FFFDF7;border:1px solid #E4D6B6;border-radius:20px;box-shadow:0 10px 30px rgba(30,24,16,0.07);padding:12px">
-      <img src="${img}" alt="Silver ${esc(c.name)} collection, PM Jewellers" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px" loading="lazy" width="400" height="400">
-      <div style="padding:10px 4px 4px;text-align:center"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;font-weight:500;color:#1E1810">${esc(c.name)}</span></div>
-    </a>`;
+    return `<div class="editorial-collection-card"><a href="/catalog/${esc(c._id)}">
+      <div class="editorial-collection-image">${img ? `<img src="${esc(img)}" alt="${esc(c.name)} silver jewellery collection" loading="lazy" width="480" height="600">` : ''}
+        <span class="editorial-card-index">${String(i + 1).padStart(2, '0')}</span></div>
+      <div class="editorial-card-footer"><span>${esc(c.name)}</span><span class="editorial-card-arrow" aria-hidden="true">↗</span></div>
+    </a></div>`;
   }).join('\n          ');
 
   // Home keeps the static <head> (single, complete set) — see T-2. Only the body is injected.
-  const body = `<div id="root"><div style="min-height:100vh;background:#F6F0E2;font-family:'Outfit','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1E1810">
-    <div style="background:#FCF9F1;padding:48px 20px 36px;border-bottom:1px solid #E4D6B6;border-bottom-left-radius:22px;border-bottom-right-radius:22px;text-align:center">
-      <p style="font-size:10px;font-weight:600;letter-spacing:3px;color:#8C6A24;margin:0 0 8px">Since 2005 · Manekchowk</p>
-      <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:34px;font-weight:500;color:#1E1810;margin:0 0 10px">Jewellery That Becomes Your Legacy</h1>
-      <p style="font-size:13px;font-weight:300;color:#8C7C64;line-height:1.6;margin:0">Handcrafted heirlooms in silver, kundan and polki — made to be inherited.</p>
-    </div>
-    <div style="padding:20px 16px">
-      <p style="font-size:11px;font-weight:600;letter-spacing:2px;color:#8C6A24;margin:0 0 14px">CURATED COLLECTIONS</p>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
-          ${catCards}
-      </div>
-      <div style="margin-top:24px;background:#FFFDF7;border:1px solid #E4D6B6;border-radius:18px;box-shadow:0 10px 30px rgba(30,24,16,0.07);padding:18px">
-        <h2 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:500;margin:0 0 8px">Silver Jewellery Collections</h2>
-        <p style="font-size:12px;font-weight:300;color:#5C5344;line-height:1.6;margin:0 0 8px">Explore handcrafted silver juda, payal, kamarband, purse, bangles, necklace, earrings, and rings from PM Jewellers. Pure silver with traditional Indian craftsmanship, available for wholesale.</p>
-        <p style="font-size:12px;font-weight:300;color:#5C5344;line-height:1.6;margin:0">Trusted by 500+ retailers across Gujarat. Visit us at Manekchowk, Ahmedabad or shop online.</p>
-      </div>
-    </div>
+  const body = `<div id="root"><div class="home-root editorial-home">
+    <header class="editorial-header"><a href="/" class="editorial-brand"><img src="/logo.png" alt="PM Jewellers" width="160" height="112"></a>
+      <nav class="editorial-nav" aria-label="Main navigation"><a href="/listing">Collections</a><a href="/about">Our story</a><a href="/contact" class="editorial-nav-contact">Get in touch ↗</a></nav></header>
+    <section class="editorial-hero" aria-labelledby="home-heading"><div class="editorial-hero-copy">
+      <p class="editorial-eyebrow">PM Jewellers ✦ Manekchowk, Ahmedabad</p>
+      <h1 id="home-heading">Silver with a <em>story</em> to tell.</h1>
+      <p class="editorial-hero-intro">Discover jewellery made for the moments that stay with you. Explore our collections of silver ornaments from the heart of Ahmedabad.</p>
+      <div class="editorial-hero-actions"><a href="/listing" class="editorial-button">Explore collections ↗</a><a href="/about" class="editorial-text-link">Discover our story →</a></div>
+    </div><div class="editorial-hero-visual"><img src="/reels/opt/PM%20ORNA%20DEC%20REEL%202.webp" alt="Detailed silver jewellery from the PM Jewellers collection" width="400" height="711"></div></section>
+    <main><section class="editorial-intro"><span class="editorial-section-number">01 / The collection</span><p>For celebrations, for traditions, <em>for you.</em></p></section>
+    <section class="editorial-collections" aria-labelledby="collections-heading"><div class="editorial-section-heading"><div><span class="editorial-section-number">02 / Explore</span><h2 id="collections-heading">Our <em>collections</em></h2><p>Find the details that feel like yours.</p></div><a href="/listing" class="editorial-view-all">View all collections ↗</a></div>
+      <div class="editorial-collection-grid">${catCards}</div><a href="/listing" class="editorial-mobile-all">View all collections ↗</a></section>
+    <section class="editorial-story"><div class="editorial-story-image"><img src="/reels/opt/hero.webp" alt="Silver ornaments displayed together" width="400" height="711" loading="lazy"></div><div class="editorial-story-copy"><span class="editorial-section-number">03 / PM Jewellers</span><h2>Rooted in <em>Manekchowk.</em></h2><p>Our home is in Ahmedabad’s historic jewellery district. Discover a collection designed to be explored at your own pace.</p><a href="/about" class="editorial-story-link">Meet PM Jewellers →</a></div></section>
+    <section class="editorial-contact"><span class="editorial-section-number">04 / Let’s talk</span><h2>Found something <em>you love?</em></h2><p>Ask us about a design, availability, or placing an order.</p><a href="/contact" class="editorial-button">Get in touch ↗</a></section></main>
   </div></div>`;
 
   return injectHtml(baseHtml, null, body, { keepStaticHead: true });

@@ -386,3 +386,48 @@ body .clear-btn {
 .home-root .footer-phone {
   border-radius: 999px;
 }
+
+/* Keep the catalogue and product journey in the same editorial language as the homepage. */
+body .home-root:not(.editorial-home),
+body .catalog-root,
+body .design-root {
+  background: #f7f2e9;
+}
+body .home-root:not(.editorial-home) .header-block,
+body .catalog-root .header-block,
+body .design-root .header-block {
+  background: #f7f2e9;
+  border-radius: 0;
+  box-shadow: none;
+  border-bottom: 1px solid #dcd0bc;
+}
+body .home-root:not(.editorial-home) .page-body,
+body .catalog-root .page-body {
+  max-width: 1340px;
+  margin: 0 auto;
+  padding: 32px clamp(20px, 4vw, 64px) 100px;
+}
+body .home-root:not(.editorial-home) .header-brand,
+body .catalog-root .header-title,
+body .design-root .header-title {
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.05;
+}
+body .catalog-root .card,
+body .home-root:not(.editorial-home) .card,
+body .catalog-root .design-card,
+body .design-root .info-card,
+body .design-root .product-content {
+  border-radius: 0;
+  box-shadow: none;
+}
+body .catalog-root .card-hero,
+body .home-root:not(.editorial-home) .card-hero,
+body .catalog-root .card-image-wrap,
+body .design-root .image-wrap {
+  border-radius: 0;
+}
+body .catalog-root .card-name,
+body .home-root:not(.editorial-home) .card-name {
+  font-size: clamp(20px, 2vw, 28px);
+}

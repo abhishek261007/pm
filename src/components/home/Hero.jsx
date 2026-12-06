@@ -1,108 +1,52 @@
-import { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { HERO_REEL } from '../../data/reels';
-import { videoUrl, reelPosterUrl } from '../../utils/media';
-import HallmarkBadge from './HallmarkBadge';
-
-const stagger = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.18, delayChildren: 0.3 },
-  },
-};
-
-const fadeSlide = {
-  hidden: { opacity: 0, y: 28 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.8, ease: [0.25, 0.1, 0.25, 1] },
-  },
-};
+import { motion, useReducedMotion } from 'framer-motion';
 
 export default function Hero() {
-  const [ready, setReady] = useState(false);
-  const sectionRef = useRef(null);
-
-  // Parallax: video moves slower than scroll
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  });
-  const videoY = useTransform(scrollYProgress, [0, 1], ['0%', '25%']);
-  const scrimOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0.6]);
+  const reduceMotion = useReducedMotion();
+  const entrance = reduceMotion ? false : { opacity: 0, y: 20 };
 
   return (
-    <section className="hero" ref={sectionRef}>
-      {/* Poster fallback */}
-      <motion.img
-        className="hero-poster"
-        src={reelPosterUrl(HERO_REEL)}
-        alt=""
-        style={{ y: videoY }}
-      />
+    <>
+      <header className="editorial-header">
+        <Link to="/" className="editorial-brand" aria-label="PM Jewellers home">
+          <img src="/logo.png" alt="PM Jewellers" width="160" height="112" />
+        </Link>
+        <nav className="editorial-nav" aria-label="Main navigation">
+          <Link to="/listing">Collections</Link>
+          <Link to="/about">Our story</Link>
+          <Link to="/contact" className="editorial-nav-contact">Get in touch <span aria-hidden="true">↗</span></Link>
+        </nav>
+      </header>
 
-      {/* Video with parallax */}
-      <motion.video
-        className={`hero-video${ready ? ' is-ready' : ''}`}
-        src={videoUrl(HERO_REEL)}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        onCanPlay={() => setReady(true)}
-        style={{ y: videoY }}
-      />
-
-      {/* Shimmer overlay */}
-      <div className="hero-shimmer" aria-hidden="true" />
-
-      {/* Gradient scrim */}
-      <motion.div className="hero-scrim" style={{ opacity: scrimOpacity }} />
-
-      {/* Content with staggered entrance */}
-      <motion.div
-        className="hero-content"
-        variants={stagger}
-        initial="hidden"
-        animate="visible"
-      >
-        <motion.div variants={fadeSlide}>
-          <HallmarkBadge label="Est. Manekchowk" />
-        </motion.div>
-        <motion.img
-          className="hero-logo"
-          src="/logo.png"
-          alt="PM Jewellers"
-          variants={fadeSlide}
-        />
-        <motion.p className="hero-title" variants={fadeSlide}>
-          Jewellery That Becomes Your Legacy
-        </motion.p>
-        <motion.p className="hero-sub" variants={fadeSlide}>
-          Handcrafted heirlooms in silver, kundan and polki — made to be inherited.
-        </motion.p>
-        <motion.div variants={fadeSlide}>
-          <Link to="/listing" className="hero-cta">
-            <span>Explore the Collection</span>
-            <span className="hero-cta-arrow" aria-hidden="true">→</span>
-          </Link>
-        </motion.div>
-      </motion.div>
-
-      {/* Animated scroll indicator */}
-      <motion.div
-        className="hero-scroll-hint"
-        aria-hidden="true"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.8, duration: 0.6 }}
-      >
-        <span className="hero-scroll-chevron" />
-        <span className="hero-scroll-label">Scroll</span>
-      </motion.div>
-    </section>
+      <section className="editorial-hero" aria-labelledby="home-heading">
+        <div className="editorial-hero-copy">
+          <motion.p className="editorial-eyebrow" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+            PM Jewellers <span aria-hidden="true">✦</span> Manekchowk, Ahmedabad
+          </motion.p>
+          <motion.h1 id="home-heading" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }}>
+            Silver with a <em>story</em> to tell.
+          </motion.h1>
+          <motion.p className="editorial-hero-intro" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }}>
+            Discover jewellery made for the moments that stay with you. Explore our
+            collections of silver ornaments from the heart of Ahmedabad.
+          </motion.p>
+          <motion.div className="editorial-hero-actions" initial={entrance} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.24 }}>
+            <Link to="/listing" className="editorial-button">Explore collections <span aria-hidden="true">↗</span></Link>
+            <Link to="/about" className="editorial-text-link">Discover our story <span aria-hidden="true">→</span></Link>
+          </motion.div>
+          <span className="editorial-hero-note">Silver jewellery · Ahmedabad</span>
+        </div>
+        <div className="editorial-hero-visual">
+          <img
+            src="/reels/opt/PM%20ORNA%20DEC%20REEL%202.webp"
+            alt="Detailed silver jewellery from the PM Jewellers collection"
+            fetchPriority="high"
+            width="400"
+            height="711"
+          />
+          <span className="editorial-image-label">The art of adornment <span aria-hidden="true">✦</span></span>
+        </div>
+      </section>
+    </>
   );
 }
