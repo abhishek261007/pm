@@ -2,7 +2,7 @@
  * prerender.mjs
  * ─────────────
  * Generates static HTML for ALL pages from API data — no Chrome needed.
- * React hydrates on top of the pre-rendered HTML in the browser.
+ * React replaces the page body and updates the existing SEO head in the browser.
  *
  * Usage: node scripts/prerender.mjs
  * Must run AFTER `vite build` (expects dist/ to exist).
@@ -10,15 +10,14 @@
 
 import fs from 'fs';
 import path from 'path';
+import { designSeo } from '../src/components/designSeo.js';
+import { breadcrumbSchema, seoHead, serializeSchema } from '../src/components/seoHead.js';
+import { createCatalogSchema } from '../src/components/schema.js';
+import { DEFAULT_IMAGE, SITE_NAME, SITE_URL as SITE } from '../src/components/seoConstants.js';
+import { imageUrl as normalizeImageUrl } from '../src/utils/imageUrl.js';
 
 const API = 'https://apis.27012610.xyz';
-const SITE = 'https://pmjewellers.com';
 const DIST = path.resolve('dist');
-const SITE_NAME = 'PM Jewellers';
-
-function today() {
-  return new Date().toISOString().split('T')[0];
-}
 
 function esc(str) {
   return String(str || '')
@@ -30,9 +29,7 @@ function esc(str) {
 }
 
 function imageUrl(url) {
-  if (!url) return `${SITE}/logo.png`;
-  const absoluteUrl = url.startsWith('http') ? url : `${API}${url}`;
-  return absoluteUrl.replace(/^https:\/\/(?:images|apis)\.27012610\.xyz(?=\/)/, 'https://images.pmjewellers.com');
+  return normalizeImageUrl(url) || DEFAULT_IMAGE;
 }
 
 // ── Category content map ──
@@ -61,61 +58,15 @@ function getCatalogContent(catalogName) {
   };
 }
 
-function productSchema(design, catalogName) {
-  const imgUrl = imageUrl(design.imageUrl);
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": `${catalogName} — ${design.sku} — ${SITE_NAME}`,
-    "description": `${catalogName} silver jewellery design (${design.sku}, ${design.weight}g). Wholesale silver jewellery from ${SITE_NAME}, Ahmedabad.`,
-    "sku": design.sku,
-    "brand": { "@type": "Brand", "name": SITE_NAME },
-    "category": catalogName || 'Silver Jewellery',
-    "material": "Silver",
-    "itemCondition": "https://schema.org/NewCondition",
-    "image": [imgUrl],
-    "offers": {
-      "@type": "Offer",
-      "url": `${SITE}/design/${design._id}`,
-      "availability": "https://schema.org/InStock",
-      "seller": {
-        "@type": "JewelryStore",
-        "name": SITE_NAME,
-        "address": { "@type": "PostalAddress", "streetAddress": "Chandidham Complex, 1204/F2, MGH Road, Old City, Manekchowk", "addressLocality": "Ahmedabad", "addressRegion": "Gujarat", "postalCode": "380001", "addressCountry": "IN" }
-      }
-    },
-    "weight": { "@type": "QuantitativeValue", "value": design.weight, "unitCode": "GRM" }
-  });
+function renderHeadTag([tag, key, attributes, text]) {
+  const attrs = Object.entries({ ...key, ...attributes })
+    .map(([name, value]) => ` ${name}="${esc(value)}"`).join('');
+  if (tag === 'meta' || tag === 'link') return `<${tag}${attrs}>`;
+  return `<${tag}${attrs}>${tag === 'script' ? text : esc(text)}</${tag}>`;
 }
 
-function catalogSchema(catalog, designs) {
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    "name": `${catalog.name} — ${SITE_NAME}`,
-    "description": `Browse ${designs.length} designs in the ${catalog.name} collection from ${SITE_NAME}, Ahmedabad.`,
-    "numberOfItems": designs.length,
-    "itemListElement": designs.slice(0, 50).map((d, i) => ({
-      "@type": "ListItem",
-      "position": i + 1,
-      "url": `${SITE}/design/${d._id}`,
-      "name": d.sku || `Design ${i + 1}`,
-      "image": imageUrl(d.thumbnailUrl || d.imageUrl),
-    })),
-  });
-}
-
-function breadcrumbSchema(items) {
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": items.map((item, i) => ({
-      "@type": "ListItem",
-      "position": i + 1,
-      "name": item.name,
-      "item": item.url.startsWith('http') ? item.url : `${SITE}${item.url}`
-    }))
-  });
+function schemaTag(schema) {
+  return renderHeadTag(['script', { 'data-page-schema': schema['@type'] }, { type: 'application/ld+json' }, serializeSchema(schema)]);
 }
 
 // ── Strip the static SEO head block from the base HTML so route heads REPLACE it ──
@@ -133,55 +84,30 @@ function stripSeoHead(baseHtml) {
 function injectHtml(baseHtml, headTags, bodyContent, { keepStaticHead = false } = {}) {
   const html = keepStaticHead ? baseHtml : stripSeoHead(baseHtml);
   return html
-    .replace(/<head>/, headTags ? `<head>\n    ${headTags}` : '<head>')
-    .replace(/<div id="root"><\/div>/, bodyContent);
+    .replace(/<head>/, () => headTags ? `<head>\n    ${headTags}` : '<head>')
+    .replace(/<div id="root"><\/div>/, () => bodyContent);
 }
 
 // ── Generate HTML for a design page ──
-function designHtml(baseHtml, design, catalogName) {
-  const title = `${catalogName} — ${design.sku} | ${SITE_NAME}`;
-  const desc = `Handcrafted ${catalogName} silver jewellery design (${design.sku}, ${design.weight}g). Premium wholesale silver from ${SITE_NAME}, Ahmedabad. Buy silver jewellery online.`;
-  const keywords = `${catalogName}, ${design.sku}, silver jewellery, ${design.weight}g, ${SITE_NAME}, Ahmedabad, Gujarat, wholesale silver, antique silver, bridal silver`;
-  const imgUrl = imageUrl(design.imageUrl);
-  const canonical = `${SITE}/design/${design._id}`;
-  const head = `<title>${esc(title)}</title>
-    <meta name="description" content="${esc(desc)}">
-    <meta name="keywords" content="${esc(keywords)}">
-    <link rel="canonical" href="${canonical}">
-    <meta property="og:type" content="product">
-    <meta property="og:site_name" content="${SITE_NAME}">
-    <meta property="og:title" content="${esc(title)}">
-    <meta property="og:description" content="${esc(desc)}">
-    <meta property="og:image" content="${imgUrl}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="${esc(catalogName)} ${design.sku} silver jewellery">
-    <meta property="og:url" content="${canonical}">
-    <meta property="og:locale" content="en_IN">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="${esc(title)}">
-    <meta name="twitter:description" content="${esc(desc)}">
-    <meta name="twitter:image" content="${imgUrl}">
-    <script type="application/ld+json">${breadcrumbSchema([
-      { name: 'Home', url: '/' },
-      { name: 'Catalogues', url: '/listing/' },
-      { name: catalogName, url: `/catalog/${design.catalogId || design.catalog?._id || ''}` },
-      { name: design.sku, url: `/design/${design._id}` }
-    ])}</script>
-    <script type="application/ld+json">${productSchema(design, catalogName)}</script>`;
+function designHtml(baseHtml, design, catalog) {
+  const { heading, collectionPath, seo } = designSeo(design, catalog);
+  const head = seoHead(seo).filter(([, , attributes]) => attributes).map(renderHeadTag).join('\n    ');
+  const image = seo.image ? `<img src="${esc(seo.image)}" alt="${esc(seo.imageAlt)}" style="width:100%;border-radius:18px;border:1px solid #E4D6B6;box-shadow:0 10px 30px rgba(30,24,16,0.07);margin-bottom:14px" width="600" height="600" loading="eager" fetchpriority="high">` : '';
 
   const body = `<div id="root"><div style="min-height:100vh;background:#F6F0E2;font-family:'Outfit','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1E1810">
     <div style="background:#FCF9F1;padding:24px 20px;border-bottom:1px solid #E4D6B6;border-bottom-left-radius:22px;border-bottom-right-radius:22px">
-      <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:500;color:#1E1810;margin:0">${esc(catalogName)} — ${esc(design.sku)}</h1>
+      <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:500;color:#1E1810;margin:0">${esc(heading)}</h1>
     </div>
     <div style="padding:16px;max-width:600px;margin:0 auto">
-      <img src="${imgUrl}" alt="Premium ${esc(catalogName)} silver ${design.sku} ${design.weight}g design" style="width:100%;border-radius:18px;border:1px solid #E4D6B6;box-shadow:0 10px 30px rgba(30,24,16,0.07);margin-bottom:14px" width="600" height="600" fetchpriority="high">
+      ${image}
       <div style="background:#FFFDF7;border:1px solid #E4D6B6;border-radius:18px;box-shadow:0 10px 30px rgba(30,24,16,0.07);padding:16px;margin-bottom:14px">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
           <div style="background:rgba(185,138,47,0.07);border:1px solid rgba(185,138,47,0.18);border-radius:10px;padding:10px"><p style="font-size:8px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#8C6A24;margin:0 0 4px">Tag</p><p style="font-size:1.2rem;font-weight:200;margin:0">${esc(design.sku)}</p></div>
-          <div style="background:rgba(185,138,47,0.07);border:1px solid rgba(185,138,47,0.18);border-radius:10px;padding:10px"><p style="font-size:8px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#8C6A24;margin:0 0 4px">Weight</p><p style="font-size:1.2rem;font-weight:200;margin:0">${design.weight}g</p></div>
+          <div style="background:rgba(185,138,47,0.07);border:1px solid rgba(185,138,47,0.18);border-radius:10px;padding:10px"><p style="font-size:8px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:#8C6A24;margin:0 0 4px">Weight</p><p style="font-size:1.2rem;font-weight:200;margin:0">${seo.jsonLd.weight ? `${seo.jsonLd.weight.value}g` : '—'}</p></div>
         </div>
       </div>
+      <p>${esc(seo.description)}</p>
+      <a href="${esc(collectionPath)}">View the ${esc(catalog.name)} collection</a>
     </div>
   </div></div>`;
 
@@ -209,12 +135,12 @@ function catalogHtml(baseHtml, catalog, designs) {
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
-    <script type="application/ld+json">${breadcrumbSchema([
+    ${schemaTag(breadcrumbSchema([
       { name: 'Home', url: '/' },
       { name: 'Catalogues', url: '/listing/' },
       { name: catalog.name, url: `/catalog/${catalog._id}` }
-    ])}</script>
-    <script type="application/ld+json">${catalogSchema(catalog, designs)}</script>`;
+    ]))}
+    ${schemaTag(createCatalogSchema(catalog, designs))}`;
 
   const cards = designs.slice(0, 50).map(d => {
     const img = imageUrl(d.thumbnailUrl || d.imageUrl);
@@ -302,10 +228,10 @@ function listingHtml(baseHtml, catalogs) {
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${esc(title)}">
     <meta name="twitter:description" content="${esc(desc)}">
-    <script type="application/ld+json">${breadcrumbSchema([
+    ${schemaTag(breadcrumbSchema([
       { name: 'Home', url: '/' },
       { name: 'Catalogues', url: '/listing/' }
-    ])}</script>`;
+    ]))}`;
 
   const body = `<div id="root"><div style="min-height:100vh;background:#F6F0E2;font-family:'Outfit','Helvetica Neue',Helvetica,Arial,sans-serif;color:#1E1810">
     <div style="background:#FCF9F1;padding:24px 20px;border-bottom:1px solid #E4D6B6;border-bottom-left-radius:22px;border-bottom-right-radius:22px">
@@ -421,7 +347,7 @@ async function main() {
 
     for (const d of designs) {
       if (sampleMode && !SAMPLE_DESIGN_IDS.has(d._id)) continue;
-      fs.writeFileSync(path.join(DIST, 'design', `${d._id}.html`), designHtml(baseHtml, d, cat.name), 'utf-8');
+      fs.writeFileSync(path.join(DIST, 'design', `${d._id}.html`), designHtml(baseHtml, d, cat), 'utf-8');
       designCount++;
     }
 

@@ -3,7 +3,8 @@ import { useParams, Link, useLocation, useNavigate, useSearchParams } from 'reac
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
 import useWishlistStore from '../store/wishlistStore';
-import SEO, { createCatalogSchema } from '../components/SEO';
+import SEO from '../components/SEO';
+import { createCatalogSchema } from '../components/schema';
 import OrderIcon from '../components/OrderIcon';
 import { imageUrl as normalizeImageUrl } from '../utils/imageUrl';
 import { motion, useReducedMotion } from 'framer-motion';

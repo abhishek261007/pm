@@ -1,11 +1,14 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useLocation, Link } from 'react-router-dom';
+import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import { useCart } from '../context/CartContext';
 import useWishlistStore from '../store/wishlistStore';
-import SEO, { createProductSchema } from '../components/SEO';
+import SEO from '../components/SEO';
+import { designCatalogId, designCatalogName, designSeo } from '../components/designSeo';
 import OrderIcon from '../components/OrderIcon';
 import { imageUrl } from '../utils/imageUrl';
+
+const EMPTY_DESIGNS = [];
 
 const styles = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -482,31 +485,29 @@ const styles = `
   }
 `;
 
-// Resolve the catalog name from all available sources, in priority order:
-// 1. Router state (passed via Link from Catalog page)
-// 2. design.catalogName (flat field some APIs return)
-// 3. design.catalog.name (populated relation)
-// 4. Empty string (Cart.jsx falls back to 'Collection' itself)
-function resolveCatalogName(stateValue, design) {
-  if (stateValue && stateValue !== 'Pure Silver · Handcrafted') return stateValue;
-  if (design?.catalogName) return design.catalogName;
-  if (design?.catalog?.name) return design.catalog.name;
-  return stateValue || '';
-}
-
 export default function Design() {
   const { id } = useParams();
   const { state } = useLocation();
+  const navigate = useNavigate();
   const { addToCart } = useCart();
 
-  const [design, setDesign] = useState(null);
-  const catalogIdFromDesign = design?.catalogId || design?.catalog?._id || design?.catalog;
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState(null);
+  const [collection, setCollection] = useState(null);
+  const listIndex = collection?.designs.findIndex((design) => design._id === id) ?? -1;
+  const routeResult = result?.id === id ? result : null;
+  const currentDesign = routeResult?.design || (listIndex >= 0 ? collection.designs[listIndex] : null);
+  const catalogId = designCatalogId(currentDesign) || (listIndex >= 0 ? collection.id : undefined);
+  const routeName = state?.catalogName === 'Pure Silver · Handcrafted' ? '' : state?.catalogName?.trim();
+  const catalogName = routeResult?.catalogName || designCatalogName(currentDesign) || routeName ||
+    (collection?.id === catalogId ? collection?.name : '');
+  const designs = collection?.id === catalogId && collection ? collection.designs : EMPTY_DESIGNS;
+  const activeIndex = designs.findIndex((design) => design._id === id);
+  const loading = !currentDesign && !routeResult;
+  const page = currentDesign ? designSeo(currentDesign, { _id: catalogId, name: catalogName }) : null;
+  const primaryImage = page?.seo.image;
   const [toast, setToast] = useState(false);
   const cartRef = useRef(null);
   const [flyItems, setFlyItems] = useState([]);
-  const [designs, setDesigns] = useState([]);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [slideDir, setSlideDir] = useState('next');
   const touchStartX = useRef(0);
   const touchEndX = useRef(0);
@@ -558,63 +559,46 @@ export default function Design() {
     [wishlistItems]
   );
 
-  const fetchDesign = async () => {
-    try {
-      const res = await api.get(`/public/design/${id}`);
-      setDesign(res.data);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchDesigns = async (catalogId) => {
-    if (!catalogId) return;
-    try {
-      const res = await api.get(`/public/designs?catalogId=${catalogId}`);
-      const all = Array.isArray(res.data) ? res.data : [];
-      const available = all.filter((d) => d.status === 'available');
-
-      setDesigns(available);
-      const idx = available.findIndex((d) => d._id === id);
-      if (idx !== -1) setActiveIndex(idx);
-    } catch (err) {
-      console.log(err);
-    }
-  };
-
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      await fetchDesign();
+      const design = await api.get(`/public/design/${id}`).then(({ data }) => data).catch(() => null);
+      if (!active) return;
+
+      const catalogId = designCatalogId(design);
+      let catalogName = designCatalogName(design);
+      if (catalogId && !catalogName) {
+        catalogName = await api.get('/public/catalogs')
+          .then(({ data }) => Array.isArray(data) ? data.find((catalog) => catalog._id === catalogId)?.name : '')
+          .catch(() => '');
+      }
+      if (active) setResult({ id, design, catalogName: catalogName || routeName });
     };
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+    return () => { active = false; };
+  }, [id, routeName]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (catalogIdFromDesign) fetchDesigns(catalogIdFromDesign);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalogIdFromDesign]);
+    if (!catalogId) return;
+    let active = true;
+    api.get(`/public/designs?catalogId=${catalogId}`).then(({ data }) => {
+      if (!active || !Array.isArray(data)) return;
+      setCollection({
+        id: catalogId,
+        name: catalogName,
+        designs: data.filter((design) => design.status === 'available'),
+      });
+    }).catch(() => { /* The requested design can still be viewed. */ });
+    return () => { active = false; };
+  }, [catalogId, catalogName]);
 
-  const currentDesign = designs.length > 0 ? designs[activeIndex] : design;
-  const catalogName = resolveCatalogName(state?.catalogName, currentDesign);
   const hasPrev = activeIndex > 0;
-
-  useEffect(() => {
-    if (currentDesign?.sku) {
-      document.title = `${catalogName} ${currentDesign.sku} — Silver Antique Juda`;
-    } else {
-      document.title = 'Silver Antique Juda — Handcrafted Silver';
-    }
-  }, [currentDesign, catalogName]);
-  const hasNext = activeIndex < designs.length - 1;
+  const hasNext = activeIndex >= 0 && activeIndex < designs.length - 1;
 
   const goTo = useCallback((idx) => {
     setSlideDir(idx > activeIndex ? 'next' : 'prev');
-    setActiveIndex(idx);
-  }, [activeIndex]);
+    navigate(`/design/${designs[idx]._id}`, { replace: true, state: { catalogName } });
+  }, [activeIndex, catalogName, designs, navigate]);
 
   const handlePrev = useCallback(() => {
     if (hasPrev) goTo(activeIndex - 1);
@@ -717,40 +701,9 @@ export default function Design() {
     });
   };
 
-  // Build image URL for SEO
-  const seoImageUrl = imageUrl(currentDesign?.imageUrl) || 'https://pmjewellers.com/logo.png';
-
   return (
     <>
-      <SEO 
-        title={currentDesign ? `${catalogName} — ${currentDesign.sku}` : 'Silver Jewellery Design'}
-        description={currentDesign 
-          ? `Handcrafted ${catalogName} silver jewellery design (${currentDesign.sku}, ${currentDesign.weight}g). Premium wholesale silver from PM Jewellers, Ahmedabad. Buy silver jewellery online — antique, bridal, designer.`
-          : 'Explore premium silver jewellery designs from PM Jewellers, Ahmedabad. Wholesale silver — juda, payal, bangles, rings, earrings, necklace.'
-        }
-        keywords={`${catalogName}, ${currentDesign?.sku}, silver jewellery, ${currentDesign?.weight}g, PM Jewellers, Ahmedabad, Gujarat, wholesale silver, buy silver jewellery online, antique silver, bridal silver, designer silver`}
-        image={seoImageUrl}
-        url={currentDesign ? `/design/${currentDesign._id}` : `/design/${id}`}
-        type="product"
-        breadcrumbs={catalogIdFromDesign ? [
-          { name: 'Home', url: '/' },
-          { name: 'Catalogues', url: '/listing' },
-          { name: catalogName, url: `/catalog/${catalogIdFromDesign}` },
-          { name: currentDesign?.sku || 'Design', url: `/design/${currentDesign?._id}` }
-        ] : [
-          { name: 'Home', url: '/' },
-          { name: currentDesign?.sku || 'Design', url: `/design/${id}` }
-        ]}
-        jsonLd={currentDesign ? createProductSchema({
-          _id: currentDesign._id,
-          name: `${catalogName} — ${currentDesign.sku}`,
-          description: `Handcrafted ${catalogName} silver jewellery design (${currentDesign.sku}, ${currentDesign.weight}g). Wholesale silver jewellery from PM Jewellers, Ahmedabad.`,
-          images: currentDesign.imageUrl ? [currentDesign.imageUrl] : [],
-          sku: currentDesign.sku,
-          weight: currentDesign.weight,
-          category: catalogName
-        }) : null}
-      />
+      {page ? <SEO {...page.seo} /> : !loading && <SEO title="Design not found" keywords={null} url={`/design/${id}`} />}
       <style>{styles}</style>
       <div className="design-root">
 
@@ -761,9 +714,9 @@ export default function Design() {
               <span className="back-glyph">←</span>
             </button>
             <div className="header-titles">
-              <p className="header-eyebrow">Design {designs.length > 0 ? activeIndex + 1 : ''}</p>
-              <h1 className="header-title">{catalogName}</h1>
-              {designs.length > 1 && (
+              <p className="header-eyebrow">Design {activeIndex >= 0 ? activeIndex + 1 : ''}</p>
+              <h1 className="header-title">{page?.heading || (loading ? 'Silver Jewellery Design' : 'Design not found')}</h1>
+              {activeIndex >= 0 && designs.length > 1 && (
                 <div className="counter-row">
                   <span className="counter-text">{activeIndex + 1} / {designs.length}</span>
                 </div>
@@ -809,26 +762,22 @@ export default function Design() {
             >
               {/* Image */}
               <div className={`image-wrap ${slideDir === 'next' ? 'slide-next' : 'slide-prev'}`} key={currentDesign._id}>
-                {currentDesign.imageUrl ? (
+                {primaryImage ? (
                   <img
                     className="design-image"
-                    src={
-                      imageUrl(currentDesign.imageUrl)
-                    }
+                    src={primaryImage}
                     onError={(e) => {
                       if (e.currentTarget.dataset.fbk) return;
                       e.currentTarget.dataset.fbk = '1';
                       e.currentTarget.src =
                         'https://placehold.co/1000x1000/F7F6F3/C8C8C4?text=No+Image';
                     }}
-                    alt={`Premium ${catalogName} silver ${currentDesign.sku} ${currentDesign.weight}g design, handcrafted antique jewellery from PM Jewellers`}
+                    alt={page.seo.imageAlt}
                     width={600}
                     height={600}
                     loading="eager"
                     fetchPriority="high"
-                    onClick={() => openModal(
-                      imageUrl(currentDesign.imageUrl)
-                    )}
+                    onClick={() => openModal(primaryImage)}
                     style={{ cursor: 'pointer' }}
                   />
                 ) : (
@@ -865,30 +814,11 @@ export default function Design() {
                 </div>
               </div>
 
-              <nav aria-label="Silver jewellery topics" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0' }}>
-                {[
-                  'Antique Silver Juda', 'Bridal Silver Jewellery', 'Silver Payal',
-                  'Silver Kamarband', 'Silver Bangles', 'Silver Jhumka',
-                  'Traditional Silver Jewellery', 'Hallmarked Silver',
-                  'Wedding Jewellery', 'Handcrafted Silver Designs',
-                ].map((topic) => (
-                  <span
-                    key={topic}
-                    style={{ border: '1px solid #C9A227', borderRadius: 999, padding: '7px 11px', color: '#4A4A4A', fontSize: 12 }}
-                  >
-                    #{topic.replaceAll(' ', '')}
-                  </span>
-                ))}
-              </nav>
-
               <div className="product-content">
-                <h2>{catalogName || 'Silver jewellery'} · {currentDesign.sku}</h2>
-                <p className="product-description">
-                  Explore this design from the {catalogName || 'PM Jewellers'} collection.
-                  {currentDesign.weight != null && currentDesign.weight !== '' ? ` Weight: ${currentDesign.weight}g.` : ''}
-                  {' '}For availability and orders, contact PM Jewellers in Manekchowk, Ahmedabad.
-                </p>
-                {catalogIdFromDesign && <Link to={`/catalog/${catalogIdFromDesign}`} className="collection-back-link">View the collection →</Link>}
+                <p className="product-description">{page.seo.description}</p>
+                <Link to={page.collectionPath} className="collection-back-link">
+                  {catalogName ? `View the ${catalogName} collection` : 'Browse collections'} →
+                </Link>
               </div>
 
               {/* Actions */}
@@ -927,7 +857,7 @@ export default function Design() {
             <img
               className="zoom-image"
               src={modalImageUrl}
-              alt={`Full size ${catalogName} ${currentDesign.sku} ${currentDesign.weight}g silver jewellery design`}
+              alt={page?.seo.imageAlt || 'Full-size design image'}
               draggable={false}
               width={1200}
               height={1200}
@@ -940,7 +870,7 @@ export default function Design() {
         )}
 
         {/* PRELOAD adjacent images (3 each direction) */}
-        {designs.length > 1 && (
+        {activeIndex >= 0 && designs.length > 1 && (
           <div style={{ display: 'none' }} aria-hidden="true">
             {[-3, -2, -1, 1, 2, 3].map((offset) => {
               const idx = activeIndex + offset;

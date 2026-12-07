@@ -1,49 +1,9 @@
-/**
- * generate-sitemap.mjs
- * ────────────────────
- * Builds a comprehensive, SEO-optimized sitemap with:
- *  - <lastmod> timestamps from API data
- *  - Proper <priority> hierarchy
- *  - <image:image> entries with keyword-rich titles/captions for Google Image Search
- *  - Catalog listing pages as separate URLs
- *  - Sitemap index when > 5000 URLs (Google's recommended split)
- */
+import fs from 'node:fs';
+import { SITE_URL as SITE } from '../src/components/seoConstants.js';
+import { designImageUrls } from '../src/utils/imageUrl.js';
 
-const API  = 'https://apis.27012610.xyz';
-const IMAGE_HOST = 'https://images.pmjewellers.com';
-
-function imageLocation(url) {
-  if (!url) return '';
-  if (url.startsWith('/')) return `${IMAGE_HOST}${url}`;
-  return url.replace(/^https:\/\/(?:apis|images)\.27012610\.xyz(?=\/)/, IMAGE_HOST);
-}
-const SITE = 'https://pmjewellers.com';
-const OUT  = 'public/sitemap.xml';
-const OUT_INDEX = 'public/sitemap-index.xml';
-const MAX_PER_SITEMAP = 5000; // Google recommends max 50,000, but smaller is faster to parse
-
-// ── KEYWORD MAPS for rich image metadata ──
-const CATEGORY_KEYWORDS = {
-  'silver': ['silver jewellery', 'silver jewelry', 'pure silver', 'sterling silver', 'hallmarked silver', 'silver ornaments'],
-  'juda': ['silver juda', 'juda pin', 'antique juda', 'bridal juda', 'hair juda', 'bun pin', 'hair accessories', 'juda for wedding'],
-  'payal': ['silver payal', 'silver anklet', 'anklets for women', 'antique payal', 'bridal payal', 'heavy payal', 'oxidised payal'],
-  'kamarband': ['silver kamarband', 'leg chain', 'anklet chain', 'waist chain'],
-  'purse': ['silver purse', 'silver clutch', 'antique purse', 'bridal purse', 'ethnic purse', 'handbag', 'party purse'],
-  'bangles': ['silver bangles', 'silver bracelet', 'kada', 'antique bangles', 'bridal bangles', 'handmade bangles', 'wrist jewellery'],
-  'necklace': ['silver necklace', 'silver chain', 'silver pendant', 'antique necklace', 'choker', 'temple jewellery', 'bridal necklace'],
-  'earrings': ['silver earrings', 'jhumka', 'silver jhumka', 'antique earrings', 'stud earrings', 'hoop earrings', 'oxidised earrings'],
-  'rings': ['silver ring', 'finger ring', 'antique ring', 'couple ring', 'adjustable ring', 'sterling silver ring'],
-  'antique': ['antique silver jewellery', 'antique ornaments', 'traditional indian silver'],
-  'bridal': ['bridal silver jewellery', 'wedding jewellery', 'wedding accessories', 'bridal collection'],
-  'designer': ['designer silver jewellery', 'designer collection', 'premium silver'],
-};
-
-const SITE_NAME = 'PM Jewellers';
-const LOCATION = 'Ahmedabad, Gujarat';
-
-function today() {
-  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-}
+const API = 'https://apis.27012610.xyz';
+const MAX_PER_SITEMAP = 5000;
 
 function escapeXml(str) {
   return String(str)
@@ -54,53 +14,14 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
-/**
- * Generate keyword-rich image title and caption from design data.
- * Tries to match design name/catalog name to known category keywords.
- */
-function generateImageMeta(design, catalogName) {
-  const name = (design.name || design.title || '').toLowerCase();
-  const cat = (catalogName || design.catalogName || design.category || '').toLowerCase();
-  const combined = `${name} ${cat}`;
-
-  // Find matching categories
-  const matchedCategories = [];
-  for (const [key, keywords] of Object.entries(CATEGORY_KEYWORDS)) {
-    if (combined.includes(key) || cat.includes(key)) {
-      matchedCategories.push(...keywords.slice(0, 3));
-    }
-  }
-
-  // Fallback keywords if no match
-  if (matchedCategories.length === 0) {
-    matchedCategories.push('silver jewellery', 'handcrafted silver', 'PM Jewellers');
-  }
-
-  const title = design.name || design.title || design.sku || `Silver Design`;
-  const uniqueKeywords = [...new Set(matchedCategories)].slice(0, 6);
-
-  return {
-    title: `${title} — ${uniqueKeywords.join(', ')} | ${SITE_NAME}`,
-    caption: `${title} silver jewellery design by ${SITE_NAME}, ${LOCATION}. ${uniqueKeywords.slice(0, 4).join(', ')}. Wholesale silver jewellery.`,
-  };
-}
-
-function urlEntry({ loc, priority, changefreq, lastmod, images }) {
+function urlEntry({ loc, priority, changefreq, lastmod, images = [] }) {
   let xml = `  <url>\n    <loc>${escapeXml(loc)}</loc>\n`;
-  if (lastmod)    xml += `    <lastmod>${lastmod}</lastmod>\n`;
-  if (priority != null) xml += `    <priority>${priority}</priority>\n`;
-  if (changefreq) xml += `    <changefreq>${changefreq}</changefreq>\n`;
-  if (images && images.length) {
-    for (const img of images) {
-      xml += `    <image:image>\n`;
-      xml += `      <image:loc>${escapeXml(img.loc)}</image:loc>\n`;
-      if (img.title)   xml += `      <image:title>${escapeXml(img.title)}</image:title>\n`;
-      if (img.caption) xml += `      <image:caption>${escapeXml(img.caption)}</image:caption>\n`;
-      xml += `    </image:image>\n`;
-    }
+  if (lastmod) xml += `    <lastmod>${escapeXml(lastmod)}</lastmod>\n`;
+  xml += `    <priority>${priority}</priority>\n    <changefreq>${changefreq}</changefreq>\n`;
+  for (const image of images) {
+    xml += `    <image:image>\n      <image:loc>${escapeXml(image)}</image:loc>\n    </image:image>\n`;
   }
-  xml += `  </url>`;
-  return xml;
+  return `${xml}  </url>`;
 }
 
 function wrapUrlset(entries) {
@@ -111,158 +32,68 @@ ${entries.join('\n')}
 </urlset>`;
 }
 
-function wrapSitemapIndex(sitemaps) {
+function wrapSitemapIndex(files, lastmod) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemaps.map(s => `  <sitemap>
-    <loc>${escapeXml(s.loc)}</loc>
-    <lastmod>${s.lastmod}</lastmod>
+${files.map(file => `  <sitemap>
+    <loc>${SITE}/${file}</loc>
+    <lastmod>${lastmod}</lastmod>
   </sitemap>`).join('\n')}
 </sitemapindex>`;
 }
 
-async function main() {
-  const todayStr = today();
-
-  // ── STATIC PAGES with keyword-rich descriptions ──
-  const urls = [
-    {
-      loc: `${SITE}/`,
-      priority: 1.0,
-      changefreq: 'daily',
-      lastmod: todayStr,
-    },
-    {
-      loc: `${SITE}/listing`,
-      priority: 0.9,
-      changefreq: 'daily',
-      lastmod: todayStr,
-    },
-    {
-      loc: `${SITE}/about`,
-      priority: 0.6,
-      changefreq: 'monthly',
-      lastmod: todayStr,
-    },
-    {
-      loc: `${SITE}/downloads`,
-      priority: 0.7,
-      changefreq: 'monthly',
-      lastmod: todayStr,
-    },
-    {
-      loc: `${SITE}/contact`,
-      priority: 0.6,
-      changefreq: 'monthly',
-      lastmod: todayStr,
-    },
-    {
-      loc: `${SITE}/privacy`,
-      priority: 0.3,
-      changefreq: 'yearly',
-      lastmod: todayStr,
-    },
-  ];
-  // Note: /wishlist and /cart are user-specific, not useful for SEO
-
-  // ── DYNAMIC PAGES: CATALOGS + DESIGNS ──
-  const catRes = await fetch(`${API}/public/catalogs`);
-  if (!catRes.ok) throw new Error(`Catalog API returned ${catRes.status}`);
-  const catalogs = await catRes.json();
-  if (!Array.isArray(catalogs)) throw new Error('Catalog API returned invalid data');
-
-  for (const cat of catalogs) {
-    // Catalog listing page
-    urls.push({
-      loc: `${SITE}/catalog/${cat._id}`,
-      priority: 0.7,
-      changefreq: 'weekly',
-      lastmod: cat.updatedAt ? cat.updatedAt.split('T')[0] : todayStr,
-    });
-
-    // Individual design pages within this catalog
-    const dRes = await fetch(`${API}/public/designs?catalogId=${cat._id}`);
-    if (!dRes.ok) throw new Error(`Design API returned ${dRes.status} for catalog ${cat._id}`);
-    const designs = await dRes.json();
-    if (!Array.isArray(designs)) throw new Error(`Design API returned invalid data for catalog ${cat._id}`);
-
-    for (const d of designs.filter(d => d.status === 'available')) {
-      const designUrl = {
-        loc: `${SITE}/design/${d._id}`,
-        priority: 0.6,
-        changefreq: 'weekly',
-        lastmod: d.updatedAt ? d.updatedAt.split('T')[0] : todayStr,
-      };
-
-      // Add image entries with keyword-rich metadata for Google Image Search
-      if (d.images && d.images.length) {
-        const meta = generateImageMeta(d, cat.name);
-        designUrl.images = d.images.map((img, idx) => {
-          const imgLoc = typeof img === 'string'
-            ? (img.startsWith('http') ? img : `${API}/uploads/${img}`)
-            : (img.url || img.src || '');
-          if (!imgLoc) return null;
-          return {
-            loc: imageLocation(imgLoc),
-            title: idx === 0 ? meta.title : `${meta.title} — Image ${idx + 1}`,
-            caption: meta.caption,
-          };
-        }).filter(Boolean);
-      }
-
-      // Also add thumbnail image if available
-      if (d.thumbnailUrl || d.imageUrl) {
-        if (!designUrl.images) designUrl.images = [];
-        const thumbUrl = (d.thumbnailUrl || d.imageUrl).startsWith('http')
-          ? (d.thumbnailUrl || d.imageUrl)
-          : `${API}${d.thumbnailUrl || d.imageUrl}`;
-        const imageUrl = imageLocation(thumbUrl);
-        const meta = generateImageMeta(d, cat.name);
-        // Check if thumbnail is already in images
-        const isDuplicate = designUrl.images.some(i => i.loc === imageUrl);
-        if (!isDuplicate) {
-          designUrl.images.unshift({
-            loc: imageUrl,
-            title: meta.title,
-            caption: meta.caption,
-          });
-        }
-      }
-
-      urls.push(designUrl);
-    }
-  }
-
-  // ── WRITE SITEMAP(S) ──
-  const fs = await import('fs');
-
-  if (urls.length <= MAX_PER_SITEMAP) {
-    // Single sitemap
-    const entries = urls.map(u => urlEntry(u));
-    fs.writeFileSync(OUT, wrapUrlset(entries), 'utf-8');
-    console.log(`Sitemap generated: ${urls.length} URLs → ${OUT}`);
-  } else {
-    // Split into multiple sitemaps + sitemap index
-    const chunks = [];
-    for (let i = 0; i < urls.length; i += MAX_PER_SITEMAP) {
-      chunks.push(urls.slice(i, i + MAX_PER_SITEMAP));
-    }
-
-    for (let idx = 0; idx < chunks.length; idx++) {
-      const filename = idx === 0 ? 'sitemap.xml' : `sitemap-${idx + 1}.xml`;
-      const filepath = `public/${filename}`;
-      const entries = chunks[idx].map(u => urlEntry(u));
-      fs.writeFileSync(filepath, wrapUrlset(entries), 'utf-8');
-      console.log(`  ${filename}: ${chunks[idx].length} URLs`);
-    }
-  }
-  const sitemapCount = Math.ceil(urls.length / MAX_PER_SITEMAP);
-  const sitemapFiles = Array.from({ length: sitemapCount }, (_, idx) => ({
-    loc: `${SITE}/${idx === 0 ? 'sitemap.xml' : `sitemap-${idx + 1}.xml`}`,
-    lastmod: todayStr,
-  }));
-  fs.writeFileSync(OUT_INDEX, wrapSitemapIndex(sitemapFiles), 'utf-8');
-  console.log(`Sitemap index generated: ${sitemapCount} sitemaps, ${urls.length} total URLs`);
+async function fetchList(path) {
+  const response = await fetch(`${API}${path}`);
+  if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+  const data = await response.json();
+  if (!Array.isArray(data)) throw new Error(`${path} returned invalid data`);
+  return data;
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+async function main() {
+  const today = new Date().toISOString().split('T')[0];
+  const urls = [
+    ['/', 1.0, 'daily'],
+    ['/listing', 0.9, 'daily'],
+    ['/about', 0.6, 'monthly'],
+    ['/downloads', 0.7, 'monthly'],
+    ['/contact', 0.6, 'monthly'],
+    ['/privacy', 0.3, 'yearly'],
+  ].map(([path, priority, changefreq]) => ({ loc: `${SITE}${path}`, priority, changefreq, lastmod: today }));
+
+  const catalogs = await fetchList('/public/catalogs');
+  for (const catalog of catalogs) {
+    urls.push({
+      loc: `${SITE}/catalog/${catalog._id}`,
+      priority: 0.7,
+      changefreq: 'weekly',
+      lastmod: catalog.updatedAt?.split('T')[0] || today,
+    });
+
+    const designs = await fetchList(`/public/designs?catalogId=${catalog._id}`);
+    for (const design of designs.filter(({ status }) => status === 'available')) {
+      urls.push({
+        loc: `${SITE}/design/${design._id}`,
+        priority: 0.6,
+        changefreq: 'weekly',
+        lastmod: design.updatedAt?.split('T')[0] || today,
+        images: designImageUrls(design),
+      });
+    }
+  }
+
+  const files = [];
+  for (let offset = 0; offset < urls.length; offset += MAX_PER_SITEMAP) {
+    const file = offset === 0 ? 'sitemap.xml' : `sitemap-${files.length + 1}.xml`;
+    const entries = urls.slice(offset, offset + MAX_PER_SITEMAP).map(urlEntry);
+    fs.writeFileSync(`public/${file}`, wrapUrlset(entries), 'utf-8');
+    files.push(file);
+  }
+  fs.writeFileSync('public/sitemap-index.xml', wrapSitemapIndex(files, today), 'utf-8');
+  console.log(`Sitemap index generated: ${files.length} sitemaps, ${urls.length} total URLs`);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exit(1);
+});
